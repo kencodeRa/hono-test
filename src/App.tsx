@@ -1,3 +1,5 @@
+// "use client"
+
 import "./index.css";
 import { useForm } from "@tanstack/react-form"
 import { toast } from "sonner"
@@ -28,6 +30,7 @@ import {
 } from "@/components/ui/input-group"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { ChevronDown } from "lucide-react";
+import { authClient } from "./lib/auth-client";
 
 const schema = z.object({
   email: z.string().email(),
@@ -37,7 +40,10 @@ const schema = z.object({
   .regex(/[0-9]/, "Must include at least one number")
 })
 
-export function Login() {
+export default function Login() {
+
+  const {data: session, isPending: loading} = authClient.useSession();
+
   const form = useForm({
     defaultValues:{
       email: "",
@@ -47,12 +53,36 @@ export function Login() {
       onSubmit: schema,
     },
     onSubmit: async ({value}) => {
-      <div className="p-4 bg-green-100 text-green-800">Login successful!</div>
+
+      const {error} = await authClient.signIn.email({
+        email: value.email,
+        password: value.password
+      })
+
+      if(error){
+        toast.error(error.message ?? "An error occurred while logging in")
+      } else {
+        toast.success("Login successful!")
+      }
     }
   })
+
+   if(loading){
+    return 
+      <div className="p-4 bg-blue-100 text-blue-800">Loading...</div>
+  }
   return (
     <Card className="w-100 max-w-md mx-auto mt-10">
       <Collapsible defaultOpen>
+      {session ? (
+        <CardContent>
+          <div className="p-4 bg-green-100 text-green-800">You are logged in as {session.user.email}</div>
+        </CardContent>
+      ) : (
+        <CardContent>
+          <div className="p-4 bg-red-100 text-red-800">You are not logged in</div>
+        </CardContent>
+      )}
         <CardHeader className="w-full justify-center">
           <CollapsibleTrigger className="group flex w-full items-center justify-between">
         <CardTitle className="text-2xl font-bold">Login</CardTitle>
@@ -121,5 +151,3 @@ export function Login() {
   )
     
 }
-
-export default Login;
